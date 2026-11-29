@@ -22,10 +22,12 @@ If SPEC.md is ambiguous, take the simplest reading that fits the decisions below
 Node ≥ 22 (developed on 26.13.0, npm 11.20.0). All scripts are plain `tsc`/`vitest`/`node`, so they run unchanged in cmd.exe, PowerShell and POSIX shells.
 - Install: `npm ci`
 - Typecheck: `npm run typecheck`
-- Build: `npm run build` (writes `dist/`)
-- Test: `npm test` (Vitest, `test/**/*.test.ts`)
+- Build: `npm run build` (cleans, then tsc compiles `src/` and `test/` to `dist/`)
+- Test: `npm test` (builds, then `node --test` on `dist/test/**/*.test.js`; Vitest was dropped because Windows Application Control blocks its native binary)
+- Reset/seed: `npm run reset` (DB at `CB_DB_PATH`, default `data/community-bridge.db`)
 - Start: `npm start` (needs `npm run build` and `CB_STAFF_ID`)
-- Reset/seed, demo: _added in plan steps 2 and 6._
+- Demo: _added in plan step 6._
+- `allowScripts` denies better-sqlite3's inferred `node-gyp rebuild`; it ships prebuilt binaries for win/mac/linux in `prebuilds/`.
 
 SDK v2.4.0 facts, checked with a throwaway spike that has since been deleted:
 - Handler returns `{ isError: true, content }` → passed through unchanged; `structuredContent` not required on errors even with an `outputSchema`.
