@@ -57,7 +57,7 @@ These were also fixed at approval:
 
 ## Status
 - **Spec: done.** SPEC.md was drafted with Claude on claude.ai, then reviewed, approved and trimmed.
-- **Implementation:** steps 1–3 done (scaffold, DB/seed/reset, domain rules; 32 tests green). Next: step 4, the MCP adapter and identity, including the validation-wrapper tests and the INTERNAL_ERROR/stderr tests the author asked for.
+- **Implementation:** steps 1–5 done (47 tests green). Next: step 6, demo, README, AI_USAGE.md and a clean-install check.
 
 ## Plan
 1. Scaffold and SDK check
@@ -92,5 +92,9 @@ All documentation together (SPEC.md, README.md and AI_USAGE.md) should fit in ab
    - Transaction removed: only the mid-payment test fails (`1 !== 0` payment rows).
    - Idempotency lookup and storage removed: 3 AC-07 tests and AC-09 fail. The approve replay hits the INVALID_STATE fallback instead of replaying.
    - Funds check removed: AC-05 and 2 other INSUFFICIENT_FUNDS tests fail.
-   - Write lock vs funds (held-lock test) is deferred to step 5.
+   - Catch-all removed (step 4): the leak test fails because the raw `no such table` text reached the client.
+   - Write lock removed (step 5), three runs per variant:
+     - No transaction at all: the two-process approval race overspends in every run (F2 available −$100), and the held-lock approval overspends every time. The payment tests fail as INTERNAL_ERROR, because the storage triggers and unique constraint still block the second payment; that layer is independent of the transaction, so no double payment occurred.
+     - Deferred transaction (lock taken late): no overspend. WAL refuses the stale write, so all four tests fail as BUSY. This is safe but wrong behaviour: the client should get INSUFFICIENT_FUNDS or INVALID_STATE.
+   - Claude Code's own slip: restoring with `git checkout` once wiped an uncommitted BUSY-mapping fix, which showed up as INTERNAL_ERROR. Caught from server stderr; now it commits before removing a protection.
 8. **To add:** anything in Claude Code's work that the author corrected.
