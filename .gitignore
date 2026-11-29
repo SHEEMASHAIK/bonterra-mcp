@@ -7,5 +7,3 @@ dist/
 *.sqlite
 *.sqlite3
 _brief/
-# brief copy outside _brief/ (original was locked when moving)
-/BONTERRA ENGINEERING TAKE-HOME.docx
