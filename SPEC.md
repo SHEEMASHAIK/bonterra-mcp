@@ -115,7 +115,7 @@ Nonprofit A: fund F1 $10,000, F2 $500. Nonprofit B: F3 $5,000. Balances are comm
 
 ## 7. Implementation plan
 
-TypeScript, Node 22, MCP SDK v2 (`server`, `client`), Zod 4, `better-sqlite3`, Vitest; exact versions and lockfile. Layers: database → domain rules (no MCP imports) → MCP adapter.
+TypeScript, Node 22, MCP SDK v2 (`server`, `client`), Zod 4, `better-sqlite3`, Node's built-in test runner (`node:test`, on tsc output); exact versions and lockfile. Layers: database → domain rules (no MCP imports) → MCP adapter.
 
 | Task (minutes) | Depends | Done when |
 |---|---|---|
@@ -188,3 +188,4 @@ Mutation    = { request: Request, fund: FundSummary, replayed: boolean }
    - Time budget cut from 150 to 90 build minutes plus about 30 for the spec, still within the 180 limit.
    - Trimmed to about 2,000 words: the permission table became prose, the open-questions table became a list, and wording was tightened. Behavior was otherwise unchanged.
 3. **Approved** as SPEC.md, which was the repository's first commit.
+4. **Implementation change (approved):** the test runner changed from Vitest to `node:test`. Windows Application Control on the author's machine blocks Vitest's unsigned native bundler binary, so Vitest could not start. `node:test` needs no extra dependency.
