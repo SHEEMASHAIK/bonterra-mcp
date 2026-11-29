@@ -1,0 +1,28 @@
+{
+  "name": "community-bridge-mcp",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Community Bridge emergency assistance funding: headless MCP server (stdio)",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
+    "start": "node dist/index.js"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/server": "2.4.0",
+    "better-sqlite3": "13.2.0",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@modelcontextprotocol/client": "2.4.0",
+    "@types/better-sqlite3": "9.6.0",
+    "@types/node": "22.20.7",
+    "typescript": "7.0.2",
+    "vitest": "5.1.2"
+  }
+}

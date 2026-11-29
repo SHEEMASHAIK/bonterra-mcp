@@ -19,7 +19,21 @@ If SPEC.md is ambiguous, take the simplest reading that fits the decisions below
 - **Reporting:** at each stop, report in 10 lines or fewer: what changed, test results, assumptions made and anything unfinished.
 
 ## Commands
-_Fill in after scaffolding: install, build, test, demo, start._
+Node ≥ 22 (developed on 26.13.0, npm 11.20.0). All scripts are plain `tsc`/`vitest`/`node`, so they run unchanged in cmd.exe, PowerShell and POSIX shells.
+- Install: `npm ci`
+- Typecheck: `npm run typecheck`
+- Build: `npm run build` (writes `dist/`)
+- Test: `npm test` (Vitest, `test/**/*.test.ts`)
+- Start: `npm start` (needs `npm run build` and `CB_STAFF_ID`)
+- Reset/seed, demo: _added in plan steps 2 and 6._
+
+SDK v2.4.0 facts, checked with a throwaway spike that has since been deleted:
+- Handler returns `{ isError: true, content }` → passed through unchanged; `structuredContent` not required on errors even with an `outputSchema`.
+- Handler **throws** → SDK returns `isError: true` with the raw `error.message` as text (leaks internals). So every handler must catch and map to `INTERNAL_ERROR`.
+- Input failing the schema → SDK returns `isError: true`, plain text `Input validation error: …`, **before** the handler runs. To get the spec's `VALIDATION_ERROR` envelope and the identity → input order, register a pass-through Standard Schema (the real Zod schema's `jsonSchema`, with `validate` accepting anything), then `safeParse` in the handler. The advertised JSON Schema is unchanged.
+- Output not matching `outputSchema` → SDK returns `isError: true` "Output validation error".
+- Unknown tool → JSON-RPC `ProtocolError` -32602.
+- Success: `{ content: [{ type: 'text', text: JSON.stringify(out) }], structuredContent: out }`.
 
 ## Decisions
 These are approved, and SPEC.md has the details. Don't reopen them without asking.
