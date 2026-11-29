@@ -57,7 +57,7 @@ These were also fixed at approval:
 
 ## Status
 - **Spec: done.** SPEC.md was drafted with Claude on claude.ai, then reviewed, approved and trimmed.
-- **Implementation: not started.** It begins here in Claude Code, from SPEC.md, following the plan below.
+- **Implementation:** steps 1–3 done (scaffold, DB/seed/reset, domain rules; 32 tests green). Next: step 4, the MCP adapter and identity, including the validation-wrapper tests and the INTERNAL_ERROR/stderr tests the author asked for.
 
 ## Plan
 1. Scaffold and SDK check
@@ -78,4 +78,10 @@ All documentation together (SPEC.md, README.md and AI_USAGE.md) should fit in ab
 3. **Conflicting guidance resolved.** The email estimated about 2 hours, while the brief sets a limit of 3 hours of active work. The plan aimed for 2 hours and treated 3 as the limit.
 4. **Kept within the page budget.** The first spec draft ran to about 2,000 words against a three-page documentation limit. It was trimmed toward 1,300 words before the commit.
 5. **Spec and build in separate tools.** The spec was written and reviewed with Claude on claude.ai. The build happens in Claude Code, with the approved spec and this file as the contract.
-6. **To add:** the results of the fail-without-protection checks, and anything in Claude Code's work that the author corrected.
+6. **Blocked tool found and replaced.** Vitest wouldn't start: Windows Application Control blocked rolldown's unsigned native binding. The WASM fallback needed `--force --cpu=wasm32`. A throwaway probe showed `node:test` on tsc output works. The author approved the switch, which became spec revision 4.
+7. **Fail-without-protection checks (step 3).** Each protection was removed, the suite run, then restored with `git checkout`:
+   - Transaction removed: only the mid-payment test fails (`1 !== 0` payment rows).
+   - Idempotency lookup and storage removed: 3 AC-07 tests and AC-09 fail. The approve replay hits the INVALID_STATE fallback instead of replaying.
+   - Funds check removed: AC-05 and 2 other INSUFFICIENT_FUNDS tests fail.
+   - Write lock vs funds (held-lock test) is deferred to step 5.
+8. **To add:** anything in Claude Code's work that the author corrected.
