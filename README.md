@@ -2,7 +2,7 @@
 
 A stdio MCP server for submitting, deciding and paying assistance requests against fund allocations. Spec: [SPEC.md](SPEC.md) (first draft in [docs/spec-history](docs/spec-history/SPEC-v0.1-draft.md)). Requirement → code → test map: [docs/TRACEABILITY.md](docs/TRACEABILITY.md).
 
-**Prerequisites:** Node ≥22 and npm. No compiler is needed.
+**Prerequisites:** Node ≥22 and npm.
 
 ## Commands (all platforms)
 
@@ -14,11 +14,11 @@ npm run demo    # client demo on a fresh data/demo.db
 npm start       # serve; needs CB_STAFF_ID and a reset database
 ```
 
-Only env syntax differs: `CB_STAFF_ID=a-manager npm start` vs PowerShell `$env:CB_STAFF_ID='a-manager'; npm start`.
+Env syntax differs: `CB_STAFF_ID=a-manager npm start` vs PowerShell `$env:CB_STAFF_ID='a-manager'; npm start`.
 
 ## MCP client registration
 
-After `npm run build` and `npm run reset`, add one entry per identity (absolute paths):
+After `npm run build` and `npm run reset`, add one entry per identity (absolute paths; use `node`: `npm start` prints a banner to stdout):
 
 ```json
 { "mcpServers": { "cb-manager": {
@@ -55,6 +55,6 @@ Identities: `a-case-worker`, `a-manager`, `a-finance`; nonprofit B uses `b-`.
 - The launcher chooses the identity, which is not authentication (SPEC §8).
 - Search is case-insensitive for ASCII only. The database needs a local disk (WAL).
 
-**Next:** CI on macOS and Linux, then HTTP transport with OAuth (SPEC §8).
+**Next:** macOS/Linux CI, then HTTP with OAuth (SPEC §8).
 
 **Time spent: TODO**

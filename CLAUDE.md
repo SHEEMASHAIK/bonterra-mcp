@@ -57,8 +57,8 @@ These were also fixed at approval:
 - **SDK:** MCP TypeScript SDK v2, `@modelcontextprotocol/server` (2.4.0 when the spec was written). Its error handling and input validation were not verified when the spec was written. Checking them is the first build task.
 
 ## Status
-- **Spec: done.** SPEC.md was drafted with Claude on claude.ai, then reviewed, approved and trimmed.
-- **Implementation:** steps 1–6 done: 47 tests green on Node 26.13.0 and 22.23.5; demo, README, AI_USAGE.md and docs/TRACEABILITY.md written. Open: the author's time spent and corrections, and a decision on SPEC.md cuts for the page budget.
+- **Complete:** spec (with revisions in SPEC §10) and all six plan steps are done. 47 tests pass on Node 26.13.0 and 22.23.5 (Windows 11), and a clean clone passes `npm ci`, build, test, reset, demo and start. Docs total about 2,500 words plus a 260-word traceability table: over the three-page target.
+- **Author to do:** fill in README "Time spent" and the AI_USAGE corrections placeholder, then create the private repo and push (no remote configured).
 
 ## Plan
 1. Scaffold and SDK check
