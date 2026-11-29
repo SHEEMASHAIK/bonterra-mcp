@@ -37,12 +37,10 @@
 
 **Order** (first failure wins): identity → input → role → idempotency → record exists in caller's nonprofit → state → funds.
 
-**Retries:** every mutation requires an `idempotencyKey`, scoped to (nonprofit, staff). Success stores key, tool, argument hash and request ID in the same transaction as the effect.
-- Same key, tool and normalized arguments (trimmed; an empty optional field equals an absent one): no new effect; returns the **current** request and fund with `replayed: true`.
-- Same key, anything different, including an optional field present in one call and absent in the other: `IDEMPOTENCY_CONFLICT`.
-- Failures store nothing, so the key is re-evaluated.
-- New key on an already-transitioned request: `INVALID_STATE` with `details.currentStatus`.
-- `create_request` with different keys creates separate requests.
+**Retries:** every mutation requires an `idempotencyKey` per (nonprofit, staff), stored with tool, argument hash and request ID only when the effect commits.
+- Same key, tool and arguments (trimmed; empty optional = absent): no new effect; returns the **current** request and fund, `replayed: true`.
+- Same key, any other difference (including an optional field present vs absent): `IDEMPOTENCY_CONFLICT`.
+- New key on an already-transitioned request: `INVALID_STATE`, `details.currentStatus`. Different keys on `create_request` create separate requests.
 
 **Concurrency:** each mutation is one SQLite `BEGIN IMMEDIATE` transaction (write lock before any dependent read), so check and effect are atomic across server processes. WAL mode; after a 5 s lock wait, retryable `BUSY`.
 
@@ -64,19 +62,7 @@ Business rows carry `org_id`; composite foreign keys `(org_id, x_id)` block cros
 
 ## 4. MCP interface
 
-Schemas are in the appendix. Reads have no side effects; each mutation is one transaction.
-
-| Tool | Description and side effect | Business errors |
-|---|---|---|
-| `list_participants` | Find participants by name text | none |
-| `list_funds` | List funds | none |
-| `get_funding_summary` | Balances per fund and total | NOT_FOUND |
-| `list_requests` | List requests, newest first, filtered | none |
-| `get_request` | One request with payment | NOT_FOUND |
-| `create_request` | Inserts a Pending request | NOT_FOUND |
-| `approve_request` | Approves; reserves funds | NOT_FOUND, INVALID_STATE, INSUFFICIENT_FUNDS |
-| `reject_request` | Rejects | NOT_FOUND, INVALID_STATE |
-| `record_payment` | Records simulated payment; marks Paid | NOT_FOUND, INVALID_STATE |
+Nine tools; names, effects, schemas and business errors are in the appendix. Reads have no side effects; each mutation is one transaction.
 
 Any tool may return `UNAUTHENTICATED`, `VALIDATION_ERROR`, `BUSY` or `INTERNAL_ERROR`; mutations also `FORBIDDEN` and `IDEMPOTENCY_CONFLICT`.
 
@@ -117,18 +103,18 @@ Nonprofit A: fund F1 $10,000, F2 $500. Nonprofit B: F3 $5,000. Balances are comm
 
 TypeScript, Node 22, MCP SDK v2 (`server`, `client`), Zod 4, `better-sqlite3`, Node's built-in test runner (`node:test`, on tsc output); exact versions and lockfile. Layers: database → domain rules (no MCP imports) → MCP adapter.
 
-| Task (minutes) | Depends | Done when |
+| Task (minutes) | Depends | Gate |
 |---|---|---|
-| T1 Scaffold, SDK spike (10) | spec | typecheck; one tool round-trips; error behavior confirmed |
+| T1 Scaffold, SDK spike (10) | spec | SDK errors confirmed |
 | T2 Schema, seed, reset (10) | T1 | AC-16 |
-| T3 Domain and tests (25) | T2 | AC-01–05, 07–12, 15 pass |
-| T4 MCP adapter, identity (20) | T3 | AC-13, 14, 17 pass |
-| T5 Concurrency (10) | T4 | AC-06 repeats cleanly; held-lock test shows funds checked after locking |
-| T6 Demo, docs, clean-install check (15) | T5 | install, reset, test, demo succeed; actual results recorded |
+| T3 Domain and tests (25) | T2 | AC-01–05, 07–12, 15 |
+| T4 MCP adapter, identity (20) | T3 | AC-13, 14, 17 |
+| T5 Concurrency (10) | T4 | AC-06; held-lock test |
+| T6 Demo, docs (15) | T5 | clean install, demo |
 
 Build target 90 minutes plus about 30 for specification; hard limit 180 total. Then stop and record what is unfinished.
 
-**Delegating to an AI agent:** one task at a time with requirement and AC IDs, allowed files and gate command; no spec changes, weakened tests or new dependencies without approval. Review the diff, check tests assert outcomes and unchanged state, rerun gates independently, and check every query for `org_id` and every mutation for its transaction.
+**Delegating to an AI agent:** one task at a time with its IDs, files and gate; no spec changes, weaker tests or new dependencies without approval. Review the diff, rerun gates, and check every query for `org_id` and every mutation for its transaction.
 
 ## 8. Production security (not implemented)
 
@@ -144,13 +130,14 @@ An HTTP server would be an OAuth 2.1 resource server of the existing authorizati
 6. Allocation changes or approval reversal? **Not supported.**
 7. Retention and audit requirements? **Keep everything**; synthetic data only.
 
-## 10. Revision log
+## 10. Revisions
 
-| Version | Change | Reason |
-|---|---|---|
-| 0.1 | Initial, including pre-implementation review edits (payment rule, success results, time budget, trim) | Reviewed before coding |
+1. **v0.1 draft** ([docs/spec-history](docs/spec-history/SPEC-v0.1-draft.md)), then review: added the Paid rule, payment triggers, mid-payment failure (AC-10), `structuredContent` on success; cut time budget; trimmed. Approved as the first commit.
+2. Vitest → `node:test`: Windows Application Control blocked Vitest's native bundler.
+3. Defined "same arguments" for replays; empty optional text counts as absent (found while testing).
+4. Trimmed for the page budget; the tool table moved into the appendix.
 
-## Appendix: schemas (excluded from page count)
+## Appendix: tools and schemas
 
 `?` optional; all objects closed. `Id` = string 1–64. `Key` = `^[A-Za-z0-9._:-]{8,128}$`. `Text` = trimmed string 1–500. `Cents` = integer ≥ 0. `Status` = `Pending|Approved|Rejected|Paid`.
 
@@ -166,27 +153,14 @@ Request     = { id: Id, participantId: Id, fundId: Id, purpose: string, amountCe
 Mutation    = { request: Request, fund: FundSummary, replayed: boolean }
 ```
 
-| Tool | Input | Output |
-|---|---|---|
-| list_participants | `{ query?: Text }` | `{ participants: Participant[] }` |
-| list_funds | `{}` | `{ funds: Fund[] }` |
-| get_funding_summary | `{ fundId?: Id }` | `{ funds: FundSummary[], totals: { currency, allocationCents, committedCents, paidCents, availableCents } }` (totals cover returned funds) |
-| list_requests | `{ status?: Status, participantId?: Id, fundId?: Id, limit?: int 1–100 = 50, offset?: int ≥ 0 = 0 }` | `{ requests: Request[], total: int }` (unknown or foreign filter IDs match nothing) |
-| get_request | `{ requestId: Id }` | `{ request: Request }` |
-| create_request | `{ participantId: Id, fundId: Id, purpose: Text, amountCents: int 1–1000000000, idempotencyKey: Key }` | `Mutation` |
-| approve_request | `{ requestId: Id, note?: Text, idempotencyKey: Key }` | `Mutation` |
-| reject_request | `{ requestId: Id, note?: Text, idempotencyKey: Key }` | `Mutation` |
-| record_payment | `{ requestId: Id, reference?: Text, idempotencyKey: Key }` | `Mutation` |
-
-## Revision history
-
-1. **v0.1 draft** ([docs/spec-history/SPEC-v0.1-draft.md](docs/spec-history/SPEC-v0.1-draft.md)): first full draft, about 2,300 words.
-2. **Pre-implementation review changes:**
-   - Added the **Payment rule**: Paid if and only if exactly one full-amount payment, committed together with the status change. The payment row now has triggers requiring an Approved request and an equal amount, and blocking Paid without a payment.
-   - AC-10 also covers a failure forced mid-payment; AC-16 spells out restart, start without a database, and reset.
-   - Added the **Success** rule: `structuredContent` that matches the output schema, plus the same JSON as text.
-   - Time budget cut from 150 to 90 build minutes plus about 30 for the spec, still within the 180 limit.
-   - Trimmed to about 2,000 words: the permission table became prose, the open-questions table became a list, and wording was tightened. Behavior was otherwise unchanged.
-3. **Approved** as SPEC.md, which was the repository's first commit.
-4. **Implementation change (approved):** the test runner changed from Vitest to `node:test`. Windows Application Control on the author's machine blocks Vitest's unsigned native bundler binary, so Vitest could not start. `node:test` needs no extra dependency.
-5. **Clarification (approved):** made the "same arguments" rule explicit. Arguments are compared after trimming; an optional `note` or `reference` that is empty after trimming counts as absent; any other difference under the same key is `IDEMPOTENCY_CONFLICT`. This came from an ambiguity found while writing the domain tests.
+| Tool | Effect | Input | Output | Errors |
+|---|---|---|---|---|
+| list_participants | find by name text | `{ query?: Text }` | `{ participants: Participant[] }` | |
+| list_funds | | `{}` | `{ funds: Fund[] }` | |
+| get_funding_summary | balances per fund, totals over returned funds | `{ fundId?: Id }` | `{ funds: FundSummary[], totals: { currency, allocationCents, committedCents, paidCents, availableCents } }` | NOT_FOUND |
+| list_requests | newest first; unknown or foreign filter IDs match nothing | `{ status?: Status, participantId?: Id, fundId?: Id, limit?: int 1–100 = 50, offset?: int ≥ 0 = 0 }` | `{ requests: Request[], total: int }` | |
+| get_request | with payment | `{ requestId: Id }` | `{ request: Request }` | NOT_FOUND |
+| create_request | inserts Pending | `{ participantId: Id, fundId: Id, purpose: Text, amountCents: int 1–1000000000, idempotencyKey: Key }` | `Mutation` | NOT_FOUND |
+| approve_request | reserves funds | `{ requestId: Id, note?: Text, idempotencyKey: Key }` | `Mutation` | NOT_FOUND, INVALID_STATE, INSUFFICIENT_FUNDS |
+| reject_request | | `{ requestId: Id, note?: Text, idempotencyKey: Key }` | `Mutation` | NOT_FOUND, INVALID_STATE |
+| record_payment | simulated payment; marks Paid | `{ requestId: Id, reference?: Text, idempotencyKey: Key }` | `Mutation` | NOT_FOUND, INVALID_STATE |
