@@ -59,4 +59,4 @@ Identities: `a-case-worker`, `a-manager`, `a-finance`; nonprofit B uses `b-`.
 
 Documentation runs to about 5 pages because the acceptance criteria and security section are kept in full.
 
-**Time spent:** [X h Y min]
+**Time spent:** 2 h 20 min
