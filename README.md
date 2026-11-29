@@ -36,7 +36,7 @@ Identities: `a-case-worker`, `a-manager`, `a-finance`; nonprofit B uses `b-`.
 - **`BEGIN IMMEDIATE` per mutation:** the lock is taken before funds are read, across processes.
 - **Storage triggers:** they enforce the Paid rule and transitions.
 - **Identity checked at startup and on every call.**
-- **`node:test`:** Vitest's native binary was blocked (spec revision 4).
+- **`node:test`:** Vitest's native binary was blocked (SPEC §10).
 
 ## Assumptions
 

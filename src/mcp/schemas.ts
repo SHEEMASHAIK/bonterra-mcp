@@ -4,7 +4,7 @@ import * as z from 'zod';
 const Id = z.string().min(1).max(64);
 const Key = z.string().regex(/^[A-Za-z0-9._:-]{8,128}$/, 'must be 8–128 characters from A-Z a-z 0-9 . _ : -');
 const Text = z.string().trim().min(1).max(500);
-/** Optional Text; empty after trimming is treated as absent (spec revision 5). */
+/** Optional Text; empty after trimming is treated as absent (SPEC §10, item 3). */
 const OptionalText = z.string().trim().max(500).optional();
 const Cents = z.int().min(0);
 const Status = z.enum(['Pending', 'Approved', 'Rejected', 'Paid']);

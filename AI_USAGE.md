@@ -13,7 +13,7 @@ The spec was written with Claude on claude.ai and the build done with Claude Cod
 - **Prompt:** "find out … what the client receives when input fails schema validation".
 - **Result:** a throwaway spike showed the SDK rejects invalid input before the handler, as plain text. The fix, approved by the author, is a pass-through Standard Schema using public API only.
 - **Evidence:** tests compare tools/list with the real schemas and check that identity errors come before validation errors.
-- **Tooling:** Windows Application Control blocked Vitest's native bundler. A probe showed `node:test` works, and that became spec revision 4.
+- **Tooling:** Windows Application Control blocked Vitest's native bundler. A probe showed `node:test` works; the switch is recorded in SPEC §10.
 
 ## 3. Verification
 
