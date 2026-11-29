@@ -13,6 +13,7 @@
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "npm run build && node --test \"dist/test/**/*.test.js\"",
     "reset": "npm run build && node dist/src/cli/reset.js",
+    "demo": "npm run build && node dist/src/cli/demo.js",
     "start": "node dist/src/index.js"
   },
   "dependencies": {

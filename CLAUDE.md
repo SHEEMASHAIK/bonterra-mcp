@@ -26,7 +26,8 @@ Node ≥ 22 (developed on 26.13.0, npm 11.20.0). All scripts are plain `tsc`/`vi
 - Test: `npm test` (builds, then `node --test` on `dist/test/**/*.test.js`; Vitest was dropped because Windows Application Control blocks its native binary)
 - Reset/seed: `npm run reset` (DB at `CB_DB_PATH`, default `data/community-bridge.db`)
 - Start: `npm start` (needs `npm run build` and `CB_STAFF_ID`)
-- Demo: _added in plan step 6._
+- Demo: `npm run demo` (real MCP client over stdio; resets its own `data/demo.db`, override with `CB_DEMO_DB_PATH`; exits non-zero if any expected result differs)
+- Node 22 check: `npx -y node@22 node_modules/typescript/bin/tsc -p tsconfig.json`, then `npx -y node@22 --test "dist/test/**/*.test.js"` (47/47 on 22.23.5)
 - `allowScripts` denies better-sqlite3's inferred `node-gyp rebuild`; it ships prebuilt binaries for win/mac/linux in `prebuilds/`.
 
 SDK v2.4.0 facts, checked with a throwaway spike that has since been deleted:
@@ -57,7 +58,7 @@ These were also fixed at approval:
 
 ## Status
 - **Spec: done.** SPEC.md was drafted with Claude on claude.ai, then reviewed, approved and trimmed.
-- **Implementation:** steps 1–5 done (47 tests green). Next: step 6, demo, README, AI_USAGE.md and a clean-install check.
+- **Implementation:** steps 1–6 done: 47 tests green on Node 26.13.0 and 22.23.5; demo, README, AI_USAGE.md and docs/TRACEABILITY.md written. Open: the author's time spent and corrections, and a decision on SPEC.md cuts for the page budget.
 
 ## Plan
 1. Scaffold and SDK check

@@ -1,0 +1,60 @@
+# Community Bridge funding MCP server
+
+A stdio MCP server for submitting, deciding and paying assistance requests against fund allocations. Spec: [SPEC.md](SPEC.md) (first draft in [docs/spec-history](docs/spec-history/SPEC-v0.1-draft.md)). Requirement → code → test map: [docs/TRACEABILITY.md](docs/TRACEABILITY.md).
+
+**Prerequisites:** Node ≥22 and npm. No compiler is needed.
+
+## Commands (all platforms)
+
+```
+npm ci          # install pinned dependencies
+npm test        # build, then node --test
+npm run reset   # create or reset data/community-bridge.db with seed data
+npm run demo    # client demo on a fresh data/demo.db
+npm start       # serve; needs CB_STAFF_ID and a reset database
+```
+
+Only env syntax differs: `CB_STAFF_ID=a-manager npm start` vs PowerShell `$env:CB_STAFF_ID='a-manager'; npm start`.
+
+## MCP client registration
+
+After `npm run build` and `npm run reset`, add one entry per identity (absolute paths):
+
+```json
+{ "mcpServers": { "cb-manager": {
+  "command": "node",
+  "args": ["/path/to/Bonterra/dist/src/index.js"],
+  "env": { "CB_STAFF_ID": "a-manager", "CB_DB_PATH": "/path/to/Bonterra/data/community-bridge.db" } } } }
+```
+
+Identities: `a-case-worker`, `a-manager`, `a-finance`; nonprofit B uses `b-`.
+
+## Design decisions
+
+- **Idempotency key on every mutation:** retries replay instead of repeating.
+- **Balances derived from request rows:** there are no counters to drift.
+- **`BEGIN IMMEDIATE` per mutation:** the lock is taken before funds are read, across processes.
+- **Storage triggers:** they enforce the Paid rule and transitions.
+- **Identity checked at startup and on every call.**
+- **`node:test`:** Vitest's native binary was blocked (spec revision 4).
+
+## Assumptions
+
+1. Text is stored trimmed. AC-15's "verbatim" means it is never acted on.
+2. Error details: `INSUFFICIENT_FUNDS {fundId, availableCents, amountCents}`, `NOT_FOUND {resource, id}`, `INVALID_STATE {currentStatus}`.
+3. `FORBIDDEN` precedes `NOT_FOUND`, so role errors reveal nothing.
+4. Arguments are compared after trimming; an empty optional field equals an absent one.
+5. The database path is `CB_DB_PATH` (default `data/community-bridge.db`). Participants are sorted by name.
+6. The SDK rejects invalid input as plain text, so tools publish their real schema through a pass-through Standard Schema and validate after the identity check.
+7. better-sqlite3's install script is denied; it ships prebuilt binaries.
+
+## Limitations
+
+- Tested only on Windows 11: Node 26.13.0, and Node 22.23.5 via `npx node@22` (all tests pass). macOS and Linux are untested.
+- Lock waits over 5 s return retryable `BUSY`; retry with the same key.
+- The launcher chooses the identity, which is not authentication (SPEC §8).
+- Search is case-insensitive for ASCII only. The database needs a local disk (WAL).
+
+**Next:** CI on macOS and Linux, then HTTP transport with OAuth (SPEC §8).
+
+**Time spent: TODO**
