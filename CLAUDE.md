@@ -1,0 +1,65 @@
+# CLAUDE.md: Bonterra take-home, MCP server
+
+This is an engineering take-home for Bonterra, built spec-first. Deliverables: the approved spec (done), a working MCP server in TypeScript, automated tests, a README (setup and run, assumptions, limitations, design decisions) and an AI-usage summary. Every decision must be defensible, so give a one-line reason for any choice that isn't obvious.
+
+## Sources of truth
+1. **`SPEC.md`** is the approved spec: requirements, acceptance examples, tool and output schemas, error codes. Follow it exactly. Use its names for tools, fields and error codes word for word.
+2. **`_brief/`** holds the original brief. It is git-ignored, so never commit it. Use it for the submission requirements, not for design.
+3. **This file** holds the working rules, decisions, status and plan.
+
+If SPEC.md is ambiguous, take the simplest reading that fits the decisions below. Say so in the commit message and note it for the README's assumptions. If the code needs to *change* what SPEC.md says, stop and ask. An approved spec edit gets its own commit, with the reason.
+
+## Ground rules
+- **Scope:** build only what SPEC.md describes: its nine tools and nothing extra. Clear structure, tests and docs matter more than features.
+- **Git:** SPEC.md is the first commit. Make one commit per plan step, with tests green before each one. Never rewrite history, force-push or `reset --hard` without asking. Don't push.
+- **Tests:** every acceptance example has at least one test, with the requirement number in the test name. A test that guards a protection (write lock, idempotency, payment atomicity) only counts after you've seen it fail, for the right reason, with that protection removed. Restore the protection afterwards and never commit the broken version.
+- **SDK:** check behaviour against the installed package, using its types, its README or a throwaway script. Your training data may predate SDK v2.
+- **Cross-platform:** the author works on Windows, and reviewers may use macOS or Linux. On Windows, npm scripts run in cmd.exe. So avoid `rm -rf`, `VAR=value cmd` and shell globs, and use small Node scripts instead. Spawn child servers with `process.execPath`, build paths with `path.join`, and keep LF line endings (`.gitattributes`).
+- **Dependencies:** add only what SPEC.md needs, pin exact versions and commit the lockfile.
+- **Reporting:** at each stop, report in 10 lines or fewer: what changed, test results, assumptions made and anything unfinished.
+
+## Commands
+_Fill in after scaffolding: install, build, test, demo, start._
+
+## Decisions
+These are approved, and SPEC.md has the details. Don't reopen them without asking.
+
+| Area | Decision | Alternative not taken |
+|---|---|---|
+| Retries | Every change requires an idempotency key. The same key replays with no new effect. A new key on an already-changed request gets `INVALID_STATE`. | Rely on request state alone for approve, reject and pay |
+| Balances | Calculated from request rows | Stored counters, which read faster but can drift |
+| Money at the interface | Integer cents (`30000` = $300.00) | Decimal strings (`"300.00"`) |
+| Concurrency | SQLite takes the write lock *before* checking funds, which works across separate server processes | An in-process lock, which doesn't protect two processes |
+| Identity | The server won't start with a missing or unknown identity, and rechecks it on every call | Reject only at call time |
+| Rejection reason | Optional | Mandatory |
+| Duplicate requests | Two identical requests with different keys are both accepted | Flag or block them |
+
+These were also fixed at approval:
+- **Payment rule:** a request is Paid if and only if it has exactly one payment, for the full request amount. The payment insert and the status change commit together or not at all. Tests check this after every payment scenario. That includes a failure forced midway, which must leave no payment and the request still Approved. The unique constraint only prevents a second payment. The transaction and the tests cover the rest.
+- **Success results:** successful calls return `structuredContent` that matches the tool's output schema, plus the same JSON as text.
+- **SDK:** MCP TypeScript SDK v2, `@modelcontextprotocol/server` (2.4.0 when the spec was written). Its error handling and input validation were not verified when the spec was written. Checking them is the first build task.
+
+## Status
+- **Spec: done.** SPEC.md was drafted with Claude on claude.ai, then reviewed, approved and trimmed.
+- **Implementation: not started.** It begins here in Claude Code, from SPEC.md, following the plan below.
+
+## Plan
+1. Scaffold and SDK check
+2. Database, seed and reset
+3. Business rules and unit tests
+4. MCP tools and identity
+5. Concurrency and retry tests, including fail-without-protection checks
+6. Demo and docs
+
+Priorities: correctness and tests first, then docs, then demo polish. List anything unfinished under the README's limitations.
+
+## Docs budget
+All documentation together (SPEC.md, README.md and AI_USAGE.md) should fit in about three pages. If the brief asks for different file names, use those. The README links to SPEC.md rather than repeating it. Cut words to fit.
+
+## AI-usage evidence so far (raw material for AI_USAGE.md)
+1. **Stale sources caught.** Web results described MCP TS SDK v2 as pre-release, but the npm registry showed `@modelcontextprotocol/server` 2.4.0. The spec followed the registry. Checking the SDK's error and validation behaviour became the first build task, so it was not left as an assumption.
+2. **Review weighed, not rubber-stamped.** A second review of the spec raised five points. Two were accepted: the Paid rule above, and structuredContent on success. One was not adopted as proposed: cutting the build to 130 min, because the plan already fit inside 180 min including spec time. Two needed no change.
+3. **Conflicting guidance resolved.** The email estimated about 2 hours, while the brief sets a limit of 3 hours of active work. The plan aimed for 2 hours and treated 3 as the limit.
+4. **Kept within the page budget.** The first spec draft ran to about 2,000 words against a three-page documentation limit. It was trimmed toward 1,300 words before the commit.
+5. **Spec and build in separate tools.** The spec was written and reviewed with Claude on claude.ai. The build happens in Claude Code, with the approved spec and this file as the contract.
+6. **To add:** the results of the fail-without-protection checks, and anything in Claude Code's work that the author corrected.
