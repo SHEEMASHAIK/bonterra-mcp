@@ -47,7 +47,7 @@ export async function connect(staffId: string, dbFile: string): Promise<Session>
         isError,
         text,
         structured: r.structuredContent as Record<string, any> | undefined,
-        error: isError ? (JSON.parse(text) as { error: ToolError }).error : undefined,
+        error: isError ? parseError(text) : undefined,
       };
     },
   };
@@ -61,6 +61,15 @@ export function runServer(env: Record<string, string>) {
     timeout: 15000,
   });
   return { status: r.status, stdout: r.stdout.toString(), stderr: r.stderr.toString() };
+}
+
+/** Our envelope, or the SDK's own plain-text error (e.g. output validation) as code SDK_ERROR. */
+function parseError(text: string): ToolError {
+  try {
+    return (JSON.parse(text) as { error: ToolError }).error;
+  } catch {
+    return { code: 'SDK_ERROR', message: text, retryable: false };
+  }
 }
 
 let seq = 0;
