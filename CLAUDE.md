@@ -72,11 +72,20 @@ Priorities: correctness and tests first, then docs, then demo polish. List anyth
 ## Docs budget
 All documentation together (SPEC.md, README.md and AI_USAGE.md) should fit in about three pages. If the brief asks for different file names, use those. The README links to SPEC.md rather than repeating it. Cut words to fit.
 
+## README assumptions (accepted by the author)
+1. Text inputs are stored trimmed. AC-15's "verbatim" means the content is never acted on.
+2. Error details: `INSUFFICIENT_FUNDS` gives `{fundId, availableCents, amountCents}`, `NOT_FOUND` gives `{resource, id}`, `INVALID_STATE` gives `{currentStatus}`.
+3. `FORBIDDEN` comes before `NOT_FOUND`, so a role error reveals nothing about whether a record exists.
+4. "Same arguments": compared after trimming, and an empty optional field equals an absent one (spec revision 5).
+5. The database path is `CB_DB_PATH`, defaulting to `data/community-bridge.db`. Participants are listed by name.
+6. The input-validation wrapper (step 4): the SDK validates input before the handler and returns plain text. Each tool therefore publishes its real JSON Schema through a pass-through Standard Schema, and the handler validates with Zod after checking identity. This gives the spec's `VALIDATION_ERROR` envelope and its identity → input order, using only the public API.
+7. Tested on Node 26.13.0 only; `engines` says >=22. better-sqlite3 ships prebuilt binaries for win32-x64/arm64, linux-x64/arm64 (glibc and musl) and darwin-x64/arm64, so its install script is denied. Only win32-x64 was run.
+
 ## AI-usage evidence so far (raw material for AI_USAGE.md)
 1. **Stale sources caught.** Web results described MCP TS SDK v2 as pre-release, but the npm registry showed `@modelcontextprotocol/server` 2.4.0. The spec followed the registry. Checking the SDK's error and validation behaviour became the first build task, so it was not left as an assumption.
 2. **Review weighed, not rubber-stamped.** A second review of the spec raised five points. Two were accepted: the Paid rule above, and structuredContent on success. One was not adopted as proposed: cutting the build to 130 min, because the plan already fit inside 180 min including spec time. Two needed no change.
 3. **Conflicting guidance resolved.** The email estimated about 2 hours, while the brief sets a limit of 3 hours of active work. The plan aimed for 2 hours and treated 3 as the limit.
-4. **Kept within the page budget.** The first spec draft ran to about 2,000 words against a three-page documentation limit. It was trimmed toward 1,300 words before the commit.
+4. **Kept within the page budget.** The first spec draft was trimmed from about 2,020 to about 1,700 words, excluding the appendix, before the commit. Claude Code measured this and flagged that the earlier figure here ("toward 1,300") was wrong.
 5. **Spec and build in separate tools.** The spec was written and reviewed with Claude on claude.ai. The build happens in Claude Code, with the approved spec and this file as the contract.
 6. **Blocked tool found and replaced.** Vitest wouldn't start: Windows Application Control blocked rolldown's unsigned native binding. The WASM fallback needed `--force --cpu=wasm32`. A throwaway probe showed `node:test` on tsc output works. The author approved the switch, which became spec revision 4.
 7. **Fail-without-protection checks (step 3).** Each protection was removed, the suite run, then restored with `git checkout`:
