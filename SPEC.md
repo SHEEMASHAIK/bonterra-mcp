@@ -177,3 +177,14 @@ Mutation    = { request: Request, fund: FundSummary, replayed: boolean }
 | approve_request | `{ requestId: Id, note?: Text, idempotencyKey: Key }` | `Mutation` |
 | reject_request | `{ requestId: Id, note?: Text, idempotencyKey: Key }` | `Mutation` |
 | record_payment | `{ requestId: Id, reference?: Text, idempotencyKey: Key }` | `Mutation` |
+
+## Revision history
+
+1. **v0.1 draft** ([docs/spec-history/SPEC-v0.1-draft.md](docs/spec-history/SPEC-v0.1-draft.md)): first full draft, about 2,300 words.
+2. **Pre-implementation review changes:**
+   - Added the **Payment rule**: Paid if and only if exactly one full-amount payment, committed together with the status change. The payment row now has triggers requiring an Approved request and an equal amount, and blocking Paid without a payment.
+   - AC-10 also covers a failure forced mid-payment; AC-16 spells out restart, start without a database, and reset.
+   - Added the **Success** rule: `structuredContent` that matches the output schema, plus the same JSON as text.
+   - Time budget cut from 150 to 90 build minutes plus about 30 for the spec, still within the 180 limit.
+   - Trimmed to about 2,000 words: the permission table became prose, the open-questions table became a list, and wording was tightened. Behavior was otherwise unchanged.
+3. **Approved** as SPEC.md, which was the repository's first commit.
