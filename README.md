@@ -18,7 +18,7 @@ Env syntax differs: `CB_STAFF_ID=a-manager npm start` vs PowerShell `$env:CB_STA
 
 ## MCP client registration
 
-After `npm run build` and `npm run reset`, add one entry per identity (absolute paths; use `node`: `npm start` prints a banner to stdout):
+After `npm run build` and `npm run reset`, add one entry per identity (absolute paths; launch `node` directly: npm prints its own banner to stdout unless run with `--silent`):
 
 ```json
 { "mcpServers": { "cb-manager": {

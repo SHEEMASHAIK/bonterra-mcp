@@ -158,6 +158,13 @@ describe('MCP identity and startup', () => {
     }
   });
 
+  it('R-15: a successful start writes nothing to stdout; its log line goes to stderr', () => {
+    const r = runServer({ CB_STAFF_ID: 'a-manager', CB_DB_PATH: t.file }); // stdin closes at once
+    assert.equal(r.status, 0);
+    assert.equal(r.stdout, '');
+    assert.match(r.stderr, /serving as a-manager/);
+  });
+
   it('AC-16 R-14: starting without a database fails and creates nothing', () => {
     const missing = path.join(t.dir, 'absent.db');
     const r = runServer({ CB_STAFF_ID: 'a-manager', CB_DB_PATH: missing });
