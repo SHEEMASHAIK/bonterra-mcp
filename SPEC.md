@@ -33,13 +33,13 @@
 
 **Payment rule:** a request is Paid if and only if it has exactly one payment, for the full request amount. The payment insert and status change commit together or not at all.
 
-**Validation:** `amountCents` is an integer from 1 to 1,000,000,000, never rounded or parsed from a string. `purpose`, `note` and `reference` are 1–500 characters after trimming; the last two are optional. Unknown arguments are rejected.
+**Validation:** `amountCents` is an integer from 1 to 1,000,000,000, never rounded or parsed from a string. `purpose`, `note` and `reference` are 1–500 characters after trimming; the last two are optional, and if empty after trimming are treated as absent. Unknown arguments are rejected.
 
 **Order** (first failure wins): identity → input → role → idempotency → record exists in caller's nonprofit → state → funds.
 
 **Retries:** every mutation requires an `idempotencyKey`, scoped to (nonprofit, staff). Success stores key, tool, argument hash and request ID in the same transaction as the effect.
-- Same key, tool and normalized arguments: no new effect; returns the **current** request and fund with `replayed: true`.
-- Same key, anything different: `IDEMPOTENCY_CONFLICT`.
+- Same key, tool and normalized arguments (trimmed; an empty optional field equals an absent one): no new effect; returns the **current** request and fund with `replayed: true`.
+- Same key, anything different, including an optional field present in one call and absent in the other: `IDEMPOTENCY_CONFLICT`.
 - Failures store nothing, so the key is re-evaluated.
 - New key on an already-transitioned request: `INVALID_STATE` with `details.currentStatus`.
 - `create_request` with different keys creates separate requests.
@@ -189,3 +189,4 @@ Mutation    = { request: Request, fund: FundSummary, replayed: boolean }
    - Trimmed to about 2,000 words: the permission table became prose, the open-questions table became a list, and wording was tightened. Behavior was otherwise unchanged.
 3. **Approved** as SPEC.md, which was the repository's first commit.
 4. **Implementation change (approved):** the test runner changed from Vitest to `node:test`. Windows Application Control on the author's machine blocks Vitest's unsigned native bundler binary, so Vitest could not start. `node:test` needs no extra dependency.
+5. **Clarification (approved):** made the "same arguments" rule explicit. Arguments are compared after trimming; an optional `note` or `reference` that is empty after trimming counts as absent; any other difference under the same key is `IDEMPOTENCY_CONFLICT`. This came from an ambiguity found while writing the domain tests.
