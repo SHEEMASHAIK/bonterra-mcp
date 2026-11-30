@@ -1,4 +1,4 @@
-# Community Bridge: Emergency Assistance Funding (Spec v0.1, 2026-11-29)
+# Community Bridge: Emergency Assistance Funding (approved spec, including revisions 1–4 in §10; v0.1 draft in docs/spec-history/)
 
 ## 1. Requirements
 
