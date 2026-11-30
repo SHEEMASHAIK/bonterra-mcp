@@ -57,8 +57,6 @@ Identities: `a-case-worker`, `a-manager`, `a-finance`; nonprofit B uses `b-`.
 
 **Next:** macOS/Linux CI, then HTTP with OAuth (SPEC §8).
 
-History: the approved spec is the first commit, each plan step (SPEC §7) is one commit, spec revisions are separate `docs(spec)` commits, and small `docs`/`chore` commits sit between them.
-
-Documentation runs to about 5 pages because the acceptance criteria and security section are kept in full.
+Documentation is about five pages: the acceptance criteria (SPEC §6) and security notes (§8) are kept in full, as the brief requires both.
 
 **Time spent:** 2 h 20 min
